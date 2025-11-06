@@ -124,7 +124,6 @@ export default function CalendarView() {
   const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
   const handleBookingClick = (booking: any) => {
-    console.log("Booking clicked:", booking)
     setSelectedBooking(booking)
     setShowModal(true)
   }
@@ -318,14 +317,12 @@ export default function CalendarView() {
           booking={selectedBooking}
           isOpen={showModal}
           onClose={() => {
-            console.log("Modal closing")
             setShowModal(false)
             setSelectedBooking(null)
           }}
           onUpdate={fetchMonthBookings}
         />
       )}
-      {console.log("Modal state - showModal:", showModal, "selectedBooking:", selectedBooking)}
 
       {/* Quick Add Modal */}
       <QuickAddModal
@@ -397,42 +394,43 @@ function WeekView({ currentDate, bookingsByDate, onBookingClick, onSlotClick }: 
                 })
 
                 return (
-                  <button
-                    key={`${day}-${hour}`}
-                    onClick={() => hourBookings.length === 0 && onSlotClick(day, format(new Date().setHours(hour, 0), "HH:mm"))}
-                    disabled={hourBookings.length > 0}
-                    className={`border-b border-r p-1 min-h-[80px] transition-colors text-left w-full ${
-                      hourBookings.length === 0 
-                        ? "hover:bg-[#7F1D1D]/5 cursor-pointer relative group" 
-                        : "cursor-default"
-                    }`}
-                  >
-                    {hourBookings.length === 0 && (
+                  hourBookings.length === 0 ? (
+                    <button
+                      key={`${day}-${hour}`}
+                      onClick={() => onSlotClick(day, format(new Date().setHours(hour, 0), "HH:mm"))}
+                      className="border-b border-r p-1 min-h-[80px] transition-colors text-left w-full hover:bg-[#7F1D1D]/5 cursor-pointer relative group"
+                    >
                       <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                         <span className="text-xs text-[#7F1D1D] font-medium">+ Add</span>
                       </div>
-                    )}
-                    <div className="space-y-1">
-                      {hourBookings.map((booking) => (
-                        <button
-                          key={booking.id}
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onBookingClick(booking)
-                          }}
-                          className={`
-                            w-full text-left text-xs px-2 py-1 rounded transition-colors
-                            ${booking.status === "BOOKED" ? "bg-green-100 text-green-800 hover:bg-green-200" : ""}
-                            ${booking.status === "HELD" ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-200" : ""}
-                            ${booking.status === "BLOCKED" ? "bg-red-100 text-red-800 hover:bg-red-200" : ""}
-                          `}
-                        >
-                          <div className="font-medium">{booking.time}</div>
-                          <div className="truncate">{booking.name}</div>
-                        </button>
-                      ))}
+                    </button>
+                  ) : (
+                    <div
+                      key={`${day}-${hour}`}
+                      className="border-b border-r p-1 min-h-[80px] text-left w-full"
+                    >
+                      <div className="space-y-1">
+                        {hourBookings.map((booking) => (
+                          <button
+                            key={booking.id}
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onBookingClick(booking)
+                            }}
+                            className={`
+                              w-full text-left text-xs px-2 py-1 rounded transition-colors cursor-pointer
+                              ${booking.status === "BOOKED" ? "bg-green-100 text-green-800 hover:bg-green-200" : ""}
+                              ${booking.status === "HELD" ? "bg-yellow-100 text-yellow-800 hover:bg-yellow-200" : ""}
+                              ${booking.status === "BLOCKED" ? "bg-red-100 text-red-800 hover:bg-red-200" : ""}
+                            `}
+                          >
+                            <div className="font-medium">{booking.time}</div>
+                            <div className="truncate">{booking.name}</div>
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                  </button>
+                  )
                 )
               })}
             </div>

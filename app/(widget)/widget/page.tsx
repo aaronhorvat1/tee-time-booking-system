@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths } from "date-fns"
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, addMonths, subMonths, startOfWeek, endOfWeek } from "date-fns"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -66,7 +66,13 @@ type Slot = {
 }
 
 export default function WidgetPage() {
-  const [date, setDate] = useState(() => new Date())
+  // Initialize date with local timezone, normalized to midnight
+  const getToday = () => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    return today
+  }
+  const [date, setDate] = useState(() => getToday())
   const [party, setParty] = useState<number | "any">("any")
   const [slots, setSlots] = useState<Slot[]>([])
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null)
@@ -79,7 +85,7 @@ export default function WidgetPage() {
   const [holes, setHoles] = useState<number | "any">("any")
   const [transportation, setTransportation] = useState<"cart" | "walking" | "any">("any")
   const [rateType, setRateType] = useState<"any" | "18holes" | "hotdeal">("any")
-  const [calendarMonth, setCalendarMonth] = useState(() => new Date())
+  const [calendarMonth, setCalendarMonth] = useState(() => getToday())
 
   const qs = useMemo(
     () => `?date=${format(date, "yyyy-MM-dd")}&party=${party === "any" ? 1 : party}`,
@@ -142,9 +148,11 @@ export default function WidgetPage() {
   }
 
   const calendarDays = useMemo(() => {
-    const start = startOfMonth(calendarMonth)
-    const end = endOfMonth(calendarMonth)
-    return eachDayOfInterval({ start, end })
+    const monthStart = startOfMonth(calendarMonth)
+    const monthEnd = endOfMonth(calendarMonth)
+    const calendarStart = startOfWeek(monthStart, { weekStartsOn: 0 }) // Sunday
+    const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 0 }) // Sunday
+    return eachDayOfInterval({ start: calendarStart, end: calendarEnd })
   }, [calendarMonth])
 
   const filteredSlots = useMemo(() => {
@@ -247,7 +255,12 @@ export default function WidgetPage() {
                   {calendarDays.map((day) => (
                     <button
                       key={day.toISOString()}
-                      onClick={() => setDate(day)}
+                      onClick={() => {
+                      // Normalize the selected day to midnight in local time to avoid timezone issues
+                      const normalizedDay = new Date(day)
+                      normalizedDay.setHours(0, 0, 0, 0)
+                      setDate(normalizedDay)
+                    }}
                       className={`p-2 text-sm rounded ${
                         isSameDay(day, date)
                           ? "bg-[#7F1D1D] text-white"
@@ -451,6 +464,7 @@ export default function WidgetPage() {
                 onClick={() => {
                   const prevDate = new Date(date)
                   prevDate.setDate(prevDate.getDate() - 1)
+                  prevDate.setHours(0, 0, 0, 0)
                   setDate(prevDate)
                 }}
                 className="text-gray-400 hover:text-gray-600"
@@ -471,7 +485,10 @@ export default function WidgetPage() {
                     input.showPicker?.()
                     input.onchange = (e: any) => {
                       if (e.target.value) {
-                        const newDate = new Date(e.target.value)
+                        // Parse date string in local timezone (YYYY-MM-DD format is local, not UTC)
+                        const [year, month, day] = e.target.value.split('-').map(Number)
+                        const newDate = new Date(year, month - 1, day)
+                        newDate.setHours(0, 0, 0, 0)
                         setDate(newDate)
                         setCalendarMonth(newDate)
                       }
@@ -492,6 +509,7 @@ export default function WidgetPage() {
                 onClick={() => {
                   const nextDate = new Date(date)
                   nextDate.setDate(nextDate.getDate() + 1)
+                  nextDate.setHours(0, 0, 0, 0)
                   setDate(nextDate)
                 }}
                 className="text-gray-400 hover:text-gray-600"
@@ -554,10 +572,10 @@ export default function WidgetPage() {
                         <Button
                           onClick={() => bookSlot(slot)}
                           disabled={loading || slot.status !== "OPEN"}
-                          className={`w-full ${
+                          className={`w-full !bg-[#7F1D1D] hover:!bg-[#9B2D2D] text-white ${
                             hasDynamicPricing
-                              ? "bg-orange-500 hover:bg-orange-600 text-white"
-                              : "bg-[#7F1D1D] hover:bg-[#9B2D2D] text-white"
+                              ? "!bg-orange-500 hover:!bg-orange-600"
+                              : ""
                           }`}
                         >
                           {hasDynamicPricing ? "CHOOSE RATE" : "BOOK NOW"}
