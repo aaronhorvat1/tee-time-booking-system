@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  name         String?
+  phone        String?
+  role         Role          @default(USER)
+  reservations Reservation[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Course {
+  id        String      @id @default(cuid())
+  name      String
+  tz        String
+  address   String?
+  sheets    TeeSheet[]
+  rules     PriceRule[]
+  blocks    Block[]
+  createdAt DateTime    @default(now())
+}
+
+model TeeSheet {
+  id       String     @id @default(cuid())
+  courseId String
+  date     DateTime
+  slots    TimeSlot[]
+  course   Course     @relation(fields: [courseId], references: [id])
+  @@index([courseId, date])
+}
+
+model TimeSlot {
+  id           String        @id @default(cuid())
+  teeSheetId   String
+  startTime    DateTime
+  capacity     Int           @default(4)
+  priceCents   Int
+  status       SlotStatus    @default(OPEN)
+  teeSheet     TeeSheet      @relation(fields: [teeSheetId], references: [id])
+  reservations Reservation[]
+  @@index([teeSheetId, startTime])
+}
+
+enum SlotStatus {
+  OPEN
+  HELD
+  BOOKED
+  BLOCKED
+}
+
+model Reservation {
+  id            String     @id @default(cuid())
+  timeSlotId    String
+  userId        String?
+  email         String
+  name          String?
+  phone         String?
+  partySize     Int        @default(1)
+  status        ResStatus  @default(HELD)
+  holdExpiresAt DateTime?
+  priceCents    Int
+  stripePi      String?
+  paymentStatus String?    @default("Pending")
+  code          String     @unique
+  notes         String?
+  timeSlot      TimeSlot   @relation(fields: [timeSlotId], references: [id])
+  user          User?      @relation(fields: [userId], references: [id])
+  createdAt     DateTime   @default(now())
+  @@index([status, holdExpiresAt])
+}
+
+enum ResStatus {
+  HELD
+  BOOKED
+  CANCELED
+  EXPIRED
+}
+
+model PriceRule {
+  id            String  @id @default(cuid())
+  courseId      String
+  dow           Int     // 0=Sun
+  startMin      Int     // minutes from midnight
+  endMin        Int
+  basePriceCents Int
+  dynamicPct    Int     @default(0)
+  course        Course  @relation(fields: [courseId], references: [id])
+}
+
+model Block {
+  id       String    @id @default(cuid())
+  courseId String
+  startDt  DateTime
+  endDt    DateTime
+  reason   String?
+  type     BlockType
+  course   Course    @relation(fields: [courseId], references: [id])
+  @@index([courseId, startDt, endDt])
+}
+
+enum BlockType {
+  MAINTENANCE
+  LEAGUE
+  SHOTGUN
+}
+
+
